@@ -1102,14 +1102,14 @@ export default function App() {
             {catalogLoading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="bg-stone-900/20 border border-stone-900 rounded-xl p-5 space-y-3 animate-pulse">
-                    <div className="h-32 bg-stone-900/30 rounded-lg" />
-                    <div className="h-3 bg-stone-900/30 rounded w-1/3" />
-                    <div className="h-5 bg-stone-900/30 rounded w-2/3" />
-                    <div className="h-3 bg-stone-900/30 rounded w-full" />
+                  <div key={i} className="bg-stone-200/40 border border-stone-900/20 rounded-xl p-5 space-y-3 animate-pulse">
+                    <div className="h-32 bg-stone-300/40 rounded-lg" />
+                    <div className="h-3 bg-stone-300/40 rounded w-1/3" />
+                    <div className="h-5 bg-stone-300/40 rounded w-2/3" />
+                    <div className="h-3 bg-stone-300/40 rounded w-full" />
                     <div className="flex gap-2 pt-2">
-                      <div className="h-8 bg-stone-900/30 rounded flex-1" />
-                      <div className="h-8 bg-stone-900/30 rounded w-16" />
+                      <div className="h-8 bg-stone-300/40 rounded flex-1" />
+                      <div className="h-8 bg-stone-300/40 rounded w-16" />
                     </div>
                   </div>
                 ))}
@@ -1693,8 +1693,8 @@ export default function App() {
                         className="bg-stone-950 border border-stone-900 hover:border-amber-400/30 rounded-lg p-3 cursor-pointer transition-all text-center"
                       >
                         <span className="text-[10px] font-mono text-amber-400/70 uppercase block">{rp.collection}</span>
-                        <span className="font-serif text-xs text-amber-300 block mt-1">{rp.name}</span>
-                        <span className="text-[11px] text-stone-500 font-mono mt-1 block">from ৳{rp.sizes[0].price}</span>
+                        <span className="font-serif text-xs text-amber-400 block mt-1">{rp.name}</span>
+                        <span className="text-[11px] text-stone-400 font-mono mt-1 block">from ৳{rp.sizes[0].price}</span>
                       </div>
                     ))}
                   </div>
@@ -2317,7 +2317,7 @@ export default function App() {
               if (tab.id === "wishlist" && !currentUser) { setShowAuthModal(true); return; }
               setActiveTab(tab.id as any);
             }}
-            className="flex flex-col items-center justify-center gap-0.5 px-2 py-1 min-w-0 text-[9px] font-mono uppercase tracking-wider text-stone-400 hover:text-amber-400 transition-colors relative"
+            className={`flex flex-col items-center justify-center gap-0.5 px-2 py-1 min-w-0 text-[9px] font-mono uppercase tracking-wider transition-colors relative ${tab.id === activeTab || tab.id === "cart" && showCart || tab.id === "wishlist" && activeTab === "wishlist" ? "text-amber-400" : "text-stone-500"}`}
             aria-label={tab.label}
           >
             <tab.icon className="h-4.5 w-4.5" strokeWidth={1.8} />

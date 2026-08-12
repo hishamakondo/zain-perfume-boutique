@@ -72,10 +72,17 @@ export default function ProductCard({
         )}
       </div>
 
+      {/* Social Proof */}
+      {perfume.collection === "Oud Collection" && (
+        <div className="absolute bottom-3 left-4 z-10">
+          <span className="text-[7px] font-mono uppercase tracking-wider text-emerald-400 bg-emerald-950/60 border border-emerald-400/20 px-2 py-0.5 rounded-full">Trending in Dhaka</span>
+        </div>
+      )}
+
       {/* Wishlist Button */}
       <button
         onClick={() => onToggleWishlist(perfume.id)}
-        className="absolute top-4 right-4 z-10 h-8 w-8 rounded-full bg-[#241C18]/55 border border-stone-800 flex items-center justify-center text-stone-400 hover:text-red-500 hover:border-red-500/30 transition-all duration-300"
+        className="absolute top-12 right-4 z-10 h-8 w-8 rounded-full bg-[#241C18]/55 border border-stone-800 flex items-center justify-center text-stone-400 hover:text-red-500 hover:border-red-500/30 transition-all duration-300"
         aria-label="Add to Wishlist"
         id={`wishlist-btn-${perfume.id}`}
       >
