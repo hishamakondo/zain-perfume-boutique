@@ -31,6 +31,7 @@ export default function App() {
 
   // Cart and checkout states
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [toast, setToast] = useState<{ productId: string; name: string } | null>(null);
   const [couponCode, setCouponCode] = useState("");
   const [couponApplied, setCouponApplied] = useState<{ code: string; discountPercent: number } | null>(null);
   const [shippingRegion, setShippingRegion] = useState("dhaka");
@@ -63,6 +64,7 @@ export default function App() {
   const [trackingQuery, setTrackingQuery] = useState("");
   const [trackedOrder, setTrackedOrder] = useState<Order | null>(null);
   const [trackingError, setTrackingError] = useState("");
+  const [catalogLoading, setCatalogLoading] = useState(true);
 
   // Countdown timer for limited-time luxury offer
   const [timeLeft, setTimeLeft] = useState({ hours: 14, minutes: 32, seconds: 45 });
@@ -75,8 +77,12 @@ export default function App() {
         if (data.status === "success") {
           setCatalog(data.data);
         }
+        setCatalogLoading(false);
       })
-      .catch((err) => console.error("Error loading catalogue", err));
+      .catch((err) => {
+        console.error("Error loading catalogue", err);
+        setCatalogLoading(false);
+      });
 
     // Seed/Load database elements from the backend
     fetchReviews("royal-oud");
@@ -161,7 +167,7 @@ export default function App() {
   };
 
   // Cart Operations
-  const handleAddToCart = (perfume: Perfume, size: string, isSubscription = false, interval = 1) => {
+  const handleAddToCart = (perfume: Perfume, size: string, isSubscription = false, interval = 1, showToast = true) => {
     const selectedSizeSpec = perfume.sizes.find((s) => s.size === size)!;
     const existingIndex = cart.findIndex(
       (item) => item.id === perfume.id && item.selectedSize === size && item.isSubscription === isSubscription
@@ -185,7 +191,12 @@ export default function App() {
       };
       setCart((prev) => [...prev, newItem]);
     }
-    setShowCart(true);
+    if (showToast) {
+      setToast({ productId: perfume.id, name: perfume.name });
+      setTimeout(() => setToast(null), 3500);
+    } else {
+      setShowCart(true);
+    }
   };
 
   const handleUpdateCartQuantity = (id: string, size: string, isSub: boolean, diff: number) => {
@@ -221,8 +232,7 @@ export default function App() {
   };
 
   const handleBuyNow = (perfume: Perfume, size: string) => {
-    handleAddToCart(perfume, size);
-    setShowCart(true);
+    handleAddToCart(perfume, size, false, 1, false);
     setCheckoutStep("shipping");
   };
 
@@ -392,6 +402,10 @@ export default function App() {
   const wishlistProducts = currentUser
     ? catalog.filter((p) => currentUser.wishlist.includes(p.id))
     : [];
+
+  // Related products for "You May Also Like" section
+  const getRelatedProducts = (perfume: Perfume, count = 3) =>
+    catalog.filter((p) => p.collection === perfume.collection && p.id !== perfume.id).slice(0, count);
 
   return (
     <div className={`min-h-screen bg-[#FBF6EF] text-stone-500 selection:bg-amber-400 selection:text-black flex flex-col font-sans transition-colors duration-500 ${isHighContrast ? "brightness-110 contrast-115" : ""}`} id="zain-app-root">
@@ -1085,7 +1099,22 @@ export default function App() {
             </div>
 
             {/* Catalogue Grid */}
-            {filteredProducts.length === 0 ? (
+            {catalogLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="bg-stone-900/20 border border-stone-900 rounded-xl p-5 space-y-3 animate-pulse">
+                    <div className="h-32 bg-stone-900/30 rounded-lg" />
+                    <div className="h-3 bg-stone-900/30 rounded w-1/3" />
+                    <div className="h-5 bg-stone-900/30 rounded w-2/3" />
+                    <div className="h-3 bg-stone-900/30 rounded w-full" />
+                    <div className="flex gap-2 pt-2">
+                      <div className="h-8 bg-stone-900/30 rounded flex-1" />
+                      <div className="h-8 bg-stone-900/30 rounded w-16" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : filteredProducts.length === 0 ? (
               <div className="text-center py-20 border border-dashed border-stone-800 rounded-2xl space-y-2">
                 <ShieldAlert className="h-8 w-8 text-stone-600 mx-auto" />
                 <h4 className="font-serif text-base text-stone-700">No matching fragrances found.</h4>
@@ -1650,6 +1679,28 @@ export default function App() {
 
               </div>
 
+              {/* YOU MAY ALSO LIKE */}
+              {getRelatedProducts(selectedPerfume).length > 0 && (
+                <div className="mt-8">
+                  <div className="border-b border-stone-900 pb-2 mb-4">
+                    <h5 className="font-serif text-sm text-amber-400 uppercase tracking-widest">You May Also Like</h5>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {getRelatedProducts(selectedPerfume).map((rp) => (
+                      <div
+                        key={rp.id}
+                        onClick={() => handleViewProduct(rp)}
+                        className="bg-stone-950 border border-stone-900 hover:border-amber-400/30 rounded-lg p-3 cursor-pointer transition-all text-center"
+                      >
+                        <span className="text-[10px] font-mono text-amber-400/70 uppercase block">{rp.collection}</span>
+                        <span className="font-serif text-xs text-amber-300 block mt-1">{rp.name}</span>
+                        <span className="text-[11px] text-stone-500 font-mono mt-1 block">from ৳{rp.sizes[0].price}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* REVIEWS SECTION INSIDE MODAL DETAILS */}
               <div className="mt-10 border-t border-stone-900 pt-8" id="modal-reviews-block">
                 <ReviewsSection
@@ -2136,6 +2187,29 @@ export default function App() {
 
       </div>
 
+      {/* Cart Toast Notification */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#241C18] border border-amber-400/40 rounded-full px-5 py-3 shadow-2xl flex items-center gap-3 max-w-sm"
+          >
+            <Check className="h-4 w-4 text-emerald-400 flex-shrink-0" />
+            <span className="text-xs text-stone-300 font-light truncate">
+              <strong className="text-amber-400 font-serif">{toast.name}</strong> added to your ledger
+            </span>
+            <button
+              onClick={() => { setToast(null); setShowCart(true); }}
+              className="text-[10px] uppercase tracking-wider font-bold text-amber-400 hover:text-white transition-colors whitespace-nowrap"
+            >
+              View Cart
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* NEWSLETTER SUBSCRIPTION & FAQ GRID FOOTER */}
       <section className="bg-stone-950/80 border-t border-stone-900 py-16 px-4 md:px-8 mt-auto" id="luxury-footer-section">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
@@ -2225,6 +2299,37 @@ export default function App() {
           </div>
         </div>
       </section>
+
+      {/* MOBILE BOTTOM TAB BAR */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-[#1D1613]/95 backdrop-blur-md border-t border-amber-400/20 z-50 flex items-center justify-around py-2 px-1" id="mobile-bottom-nav">
+        {[
+          { id: "home", label: "Home", icon: Sparkles },
+          { id: "shop", label: "Catalog", icon: ShoppingBag },
+          { id: "cart", label: "Cart", icon: ShoppingBag, badge: cart.length },
+          { id: "wishlist", label: "Wishlist", icon: Heart, badge: currentUser?.wishlist.length || 0 },
+          { id: "menu", label: "More", icon: Menu },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => {
+              if (tab.id === "cart") { setShowCart(true); return; }
+              if (tab.id === "menu") { setShowMobileMenu(true); return; }
+              if (tab.id === "wishlist" && !currentUser) { setShowAuthModal(true); return; }
+              setActiveTab(tab.id as any);
+            }}
+            className="flex flex-col items-center justify-center gap-0.5 px-2 py-1 min-w-0 text-[9px] font-mono uppercase tracking-wider text-stone-400 hover:text-amber-400 transition-colors relative"
+            aria-label={tab.label}
+          >
+            <tab.icon className="h-4.5 w-4.5" strokeWidth={1.8} />
+            <span className="truncate">{tab.label}</span>
+            {tab.badge && tab.badge > 0 && (
+              <span className="absolute -top-0.5 right-1 bg-amber-500 text-[#1D1613] text-[8px] font-bold h-4 w-4 rounded-full flex items-center justify-center">
+                {tab.badge > 9 ? "9+" : tab.badge}
+              </span>
+            )}
+          </button>
+        ))}
+      </nav>
 
     </div>
   );

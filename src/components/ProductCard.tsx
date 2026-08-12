@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Star, Heart, Shield, Award, Clock, ShoppingBag, Eye, Percent, ArrowRight } from "lucide-react";
+import { Star, Heart, Shield, Award, Clock, ShoppingBag, Eye, Percent, ArrowRight, Plus } from "lucide-react";
 import { Perfume, User } from "../types";
 import { motion } from "motion/react";
 import PerfumeBottle from "./PerfumeBottle";
@@ -80,6 +80,16 @@ export default function ProductCard({
         id={`wishlist-btn-${perfume.id}`}
       >
         <Heart className={`h-4 w-4 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
+      </button>
+
+      {/* Quick-Add Button */}
+      <button
+        onClick={(e) => { e.stopPropagation(); onAddToCart(perfume, perfume.sizes[0].size); }}
+        className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-all duration-300 bg-[#B76E79] hover:bg-[#a05a64] text-white rounded-full h-8 w-8 flex items-center justify-center shadow-lg"
+        title={`Quick add ${perfume.sizes[0].size} to cart`}
+        aria-label={`Quick add ${perfume.name}`}
+      >
+        <Plus className="h-4 w-4" />
       </button>
 
       {/* Image & Visual Render Box */}
