@@ -4,7 +4,7 @@ import {
   ShoppingBag, Heart, User as UserIcon, Search, HelpCircle, Phone, Sparkles, 
   ChevronRight, X, Plus, Minus, Check, ArrowRight, ShieldCheck, Truck, Percent, 
   MapPin, Menu, Clock, MessageSquare, Facebook, Send, ArrowUp, Star, Gift, Moon, Sun, 
-  Volume2, VolumeX, ShieldAlert, Award
+  Volume2, VolumeX, ShieldAlert, Award, Share2, Link
 } from "lucide-react";
 
 import { Perfume, CartItem, User, Order, Review } from "./types";
@@ -788,6 +788,39 @@ export default function App() {
               </div>
             </section>
 
+
+            {/* RECENTLY VIEWED STRIP */}
+            {recentlyViewed.length > 0 && (
+              <section className="max-w-7xl mx-auto px-4 md:px-8 space-y-5" id="recently-viewed-strip">
+                <div className="border-b border-stone-900 pb-3">
+                  <h3 className="text-lg font-serif text-amber-400 tracking-wide">Recently Viewed</h3>
+                  <p className="text-[10px] text-stone-600 font-mono uppercase tracking-wider">Your fragrance journey</p>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {recentlyViewed.map((pid) => {
+                    const perfume = catalog.find((p) => p.id === pid);
+                    if (!perfume) return null;
+                    return (
+                      <div
+                        key={pid}
+                        onClick={() => handleViewProduct(perfume)}
+                        className="bg-stone-900/20 border border-stone-800 hover:border-amber-400/30 rounded-xl p-3.5 cursor-pointer transition-all flex items-center gap-3 group"
+                        id={`recently-viewed-${pid}`}
+                      >
+                        <div className="h-10 w-10 rounded-full bg-amber-950/40 border border-amber-400/20 flex items-center justify-center text-[#B76E79] text-xs font-bold font-mono flex-shrink-0">
+                          {perfume.name.charAt(0)}
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[11px] font-serif text-amber-400 font-medium block truncate group-hover:text-amber-300 transition-colors">{perfume.name}</span>
+                          <span className="text-[9px] text-stone-600 font-mono uppercase">{perfume.collection}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             
 
           </div>
@@ -1093,7 +1126,7 @@ export default function App() {
                           <h4 className="font-serif text-sm text-amber-100 font-medium mt-1">{perfume.name}</h4>
                         </div>
                         <div className="flex justify-between items-center mt-4 border-t border-stone-900 pt-2 text-[10px]">
-                          <span className="text-amber-400 font-bold">${perfume.sizes[0].price}+</span>
+                          <span className="text-amber-400 font-bold">৳${perfume.sizes[0].price}+</span>
                           <span className="text-stone-500">View Detail →</span>
                         </div>
                       </div>
@@ -1495,6 +1528,30 @@ export default function App() {
                     <p className="text-xs text-stone-400 italic">" {selectedPerfume.vibe} "</p>
                   </div>
 
+                  {/* Share buttons */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-[9px] font-mono text-stone-500 uppercase tracking-wider mr-1">Share:</span>
+                    {[
+                      { icon: Facebook, label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://zain-perfume-boutique.web.app`)}` },
+                      { icon: Send, label: "WhatsApp", href: `https://wa.me/?text=${encodeURIComponent(`${selectedPerfume.name} — ${selectedPerfume.vibe} | Zain Perfume https://zain-perfume-boutique.web.app`)}` },
+                      { icon: MessageSquare, label: "Twitter/X", href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(`${selectedPerfume.name}: ${selectedPerfume.vibe} — Zain Perfume Boutique`)}&url=${encodeURIComponent(`https://zain-perfume-boutique.web.app`)}` },
+                      { icon: Link, label: "Copy Link", href: "#", onClick: (e: React.MouseEvent) => { e.preventDefault(); navigator.clipboard.writeText(`https://zain-perfume-boutique.web.app`); alert("Boutique link copied to clipboard."); } },
+                    ].map((btn) => (
+                      <a
+                        key={btn.label}
+                        href={btn.href}
+                        target={btn.href === "#" ? undefined : "_blank"}
+                        rel="noopener noreferrer"
+                        onClick={btn.onClick}
+                        className="p-1.5 rounded-lg bg-stone-900/60 border border-stone-800 hover:border-amber-400/40 text-stone-400 hover:text-amber-400 transition-all"
+                        title={`Share on ${btn.label}`}
+                        aria-label={`Share on ${btn.label}`}
+                      >
+                        <btn.icon className="h-4 w-4" />
+                      </a>
+                    ))}
+                  </div>
+
                   {/* Complete list of bottle sizes comparing together on ONE page */}
                   <div className="space-y-3" id="comparative-sizes-table">
                     <div className="flex justify-between items-center border-b border-stone-900 pb-2">
@@ -1513,7 +1570,7 @@ export default function App() {
                             <span className="text-[10px] text-stone-500 font-mono">Projection: {selectedPerfume.projection}</span>
                           </div>
                           <div className="flex items-center space-x-3">
-                            <span className="font-serif text-base text-amber-400 font-bold">${sizeOption.price}</span>
+                            <span className="font-serif text-base text-amber-400 font-bold">৳${sizeOption.price}</span>
                             <button
                               onClick={() => {
                                 handleAddToCart(selectedPerfume, sizeOption.size);
@@ -1745,7 +1802,7 @@ export default function App() {
                               {/* Price */}
                               <div className="text-right">
                                 <span className="text-[9px] text-stone-500 block font-mono">Ledger Subtotal</span>
-                                <span className="font-serif text-sm text-amber-400 font-bold">${(finalPrice * item.quantity).toFixed(2)}</span>
+                                <span className="font-serif text-sm text-amber-400 font-bold">৳${(finalPrice * item.quantity).toFixed(2)}</span>
                               </div>
                             </div>
                           </div>
@@ -1920,21 +1977,21 @@ export default function App() {
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between text-stone-400">
                       <span>Attar Subtotal:</span>
-                      <span className="font-mono text-stone-300">${cartSubtotal.toFixed(2)}</span>
+                      <span className="font-mono text-stone-300">৳${cartSubtotal.toFixed(2)}</span>
                     </div>
                     {couponApplied && (
                       <div className="flex justify-between text-emerald-500">
                         <span>Coupon Discount:</span>
-                        <span className="font-mono">-${couponDiscount.toFixed(2)}</span>
+                        <span className="font-mono">-৳${couponDiscount.toFixed(2)}</span>
                       </div>
                     )}
                     <div className="flex justify-between text-stone-400">
                       <span>Boutique Courier Fee:</span>
-                      <span className="font-mono text-stone-300">${shippingCost.toFixed(2)}</span>
+                      <span className="font-mono text-stone-300">৳${shippingCost.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between text-sm font-serif font-bold text-amber-400 border-t border-stone-900 pt-2.5">
                       <span>Imperial Total:</span>
-                      <span className="font-mono text-amber-400 text-base">${cartTotal.toFixed(2)}</span>
+                      <span className="font-mono text-amber-400 text-base">৳${cartTotal.toFixed(2)}</span>
                     </div>
                   </div>
 
@@ -1980,7 +2037,7 @@ export default function App() {
                         className="flex-1 py-3 bg-gradient-to-r from-[#C97B76] to-[#E8B4A6] text-[#2A231B] font-bold text-xs uppercase tracking-widest rounded-full shadow-lg hover:brightness-110 transition-all text-center block"
                         id="payment-proceed-btn"
                       >
-                        Place Order (${cartTotal.toFixed(2)})
+                        Place Order (৳${cartTotal.toFixed(2)})
                       </button>
                     </div>
                   )}
@@ -2127,8 +2184,18 @@ export default function App() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                alert("Welcome to our luxurious private circle. Your invitation code has been vaulted.");
-                (document.getElementById("newsletter-email") as HTMLInputElement).value = "";
+                const emailInput = document.getElementById("newsletter-email") as HTMLInputElement;
+                const email = emailInput.value.trim();
+                if (!email) return;
+                // Persist subscription to localStorage
+                const key = "zain_newsletter_subs";
+                const existing: string[] = JSON.parse(localStorage.getItem(key) || "[]");
+                if (!existing.includes(email)) {
+                  existing.push(email);
+                  localStorage.setItem(key, JSON.stringify(existing));
+                }
+                emailInput.value = "";
+                alert(`Welcome to the Private Circle, ${email}. You are subscriber #${existing.length}. Exclusive vault codes will arrive in your inbox.`);
               }}
               className="flex border-b border-stone-800 pb-1"
               id="newsletter-form"

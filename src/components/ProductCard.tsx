@@ -149,7 +149,7 @@ export default function ProductCard({
                       ? "bg-gradient-to-br from-amber-950/50 to-stone-900 border-amber-400 text-amber-400 shadow-[0_0_10px_rgba(201,123,118,0.15)] font-bold"
                       : "bg-stone-900/30 border-stone-800/80 text-stone-400 hover:border-amber-400/40 hover:text-amber-100"
                   }`}
-                  title={`${s.size} - ${s.type} ($${s.price})`}
+                  title={`${s.size} - ${s.type} (৳${s.price})`}
                   id={`size-btn-${perfume.id}-${s.size}`}
                 >
                   {s.size}
@@ -165,9 +165,9 @@ export default function ProductCard({
             <div>
               <span className="text-[10px] uppercase font-mono text-stone-500 block">Imperial Price</span>
               <div className="flex items-center gap-1.5">
-                <span className="text-xl font-serif font-semibold text-amber-400">${activeSize.price}</span>
+                <span className="text-xl font-serif font-semibold text-amber-400">৳${activeSize.price}</span>
                 {hasDiscount && (
-                  <span className="text-xs text-stone-500 line-through">${originalPrice}</span>
+                  <span className="text-xs text-stone-500 line-through">৳${originalPrice}</span>
                 )}
               </div>
             </div>
