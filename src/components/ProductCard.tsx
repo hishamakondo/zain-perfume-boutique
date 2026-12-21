@@ -182,9 +182,9 @@ export default function ProductCard({
             <div>
               <span className="text-[10px] uppercase font-mono text-stone-500 block">Imperial Price</span>
               <div className="flex items-center gap-1.5">
-                <span className="text-xl font-serif font-semibold text-amber-400">৳${activeSize.price}</span>
+                <span className="text-xl font-serif font-semibold text-amber-400">৳{activeSize.price}</span>
                 {hasDiscount && (
-                  <span className="text-xs text-stone-500 line-through">৳${originalPrice}</span>
+                  <span className="text-xs text-stone-500 line-through">৳{originalPrice}</span>
                 )}
               </div>
             </div>

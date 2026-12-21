@@ -602,7 +602,7 @@ export default function AccountPanel({
                               <span>
                                 {item.name} <span className="text-[10px] text-amber-400">({item.size})</span> x {item.quantity}
                               </span>
-                              <span className="font-mono text-stone-400">৳${item.price * item.quantity}</span>
+                              <span className="font-mono text-stone-400">৳{item.price * item.quantity}</span>
                             </div>
                           ))}
                         </div>
@@ -615,7 +615,7 @@ export default function AccountPanel({
                           <div className="flex justify-between w-full sm:w-auto items-center gap-4">
                             <div className="text-right">
                               <span className="text-[9px] text-stone-500 block font-mono uppercase">Total Paid</span>
-                              <span className="text-sm font-semibold text-amber-400 font-serif">৳${order.totalAmount}</span>
+                              <span className="text-sm font-semibold text-amber-400 font-serif">৳{order.totalAmount}</span>
                             </div>
                           </div>
                         </div>

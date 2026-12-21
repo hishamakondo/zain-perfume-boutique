@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 
 interface LogoProps {
   className?: string;
@@ -7,6 +7,11 @@ interface LogoProps {
 }
 
 export default function Logo({ className = "", size = "md", light = false }: LogoProps) {
+  const uid = useId().replace(/:/g, "");
+  const goldGradId = `logo-gold-${uid}`;
+  const goldGlowId = `logo-glow-${uid}`;
+  const shadowId = `logo-shadow-${uid}`;
+
   const sizeMap = {
     sm: "h-10 w-10",
     md: "h-20 w-20",
@@ -24,11 +29,10 @@ export default function Logo({ className = "", size = "md", light = false }: Log
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-label="Zain Perfume Logo"
-        id="zain-perfume-logo-svg"
       >
         <defs>
           {/* Metallic Gold Gradient representing the brand palette */}
-          <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={goldGradId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#B76E79" />
             <stop offset="25%" stopColor="#E8B4A6" />
             <stop offset="50%" stopColor="#B38728" />
@@ -36,22 +40,22 @@ export default function Logo({ className = "", size = "md", light = false }: Log
             <stop offset="100%" stopColor="#C97B76" />
           </linearGradient>
 
-          <radialGradient id="goldGlow" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+          <radialGradient id={goldGlowId} cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
             <stop offset="0%" stopColor="#E8B4A6" stopOpacity="0.4" />
             <stop offset="100%" stopColor="#B38728" stopOpacity="0" />
           </radialGradient>
 
           {/* Subtle drop shadow for the premium luxury feel */}
-          <filter id="premiumShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <filter id={shadowId} x="-20%" y="-20%" width="140%" height="140%">
             <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#000" floodOpacity="0.6" />
           </filter>
         </defs>
 
         {/* Glow behind logo */}
-        <circle cx="250" cy="225" r="180" fill="url(#goldGlow)" />
+        <circle cx="250" cy="225" r="180" fill={`url(#${goldGlowId})`} />
 
         {/* The Master Z Structure */}
-        <g filter="url(#premiumShadow)">
+        <g filter={`url(#${shadowId})`}>
           {/* Serif Top Bar of the Z */}
           <path
             d="M 160 120 
@@ -67,14 +71,14 @@ export default function Logo({ className = "", size = "md", light = false }: Log
                L 170 300 
                L 310 120 
                Z"
-            fill="url(#goldGradient)"
+            fill={`url(#${goldGradId})`}
           />
 
           {/* Serif Finial curves for elite craftsmanship look */}
           {/* Top Left Serif */}
-          <path d="M 160 100 C 145 100, 140 110, 140 120 L 145 120 C 145 112, 150 105, 160 105 Z" fill="url(#goldGradient)" />
+          <path d="M 160 100 C 145 100, 140 110, 140 120 L 145 120 C 145 112, 150 105, 160 105 Z" fill={`url(#${goldGradId})`} />
           {/* Bottom Right Serif */}
-          <path d="M 340 340 C 355 340, 360 330, 360 320 L 355 320 C 355 328, 350 335, 340 335 Z" fill="url(#goldGradient)" />
+          <path d="M 340 340 C 355 340, 360 330, 360 320 L 355 320 C 355 328, 350 335, 340 335 Z" fill={`url(#${goldGradId})`} />
 
           {/* Integrated Perfume Bottle Silhouette at the lower center/base of the Z */}
           {/* Bottle body */}
@@ -91,11 +95,11 @@ export default function Logo({ className = "", size = "md", light = false }: Log
                C 242 316, 238 314, 238 312
                Z"
             fill="#111111"
-            stroke="url(#goldGradient)"
+            stroke={`url(#${goldGradId})`}
             strokeWidth="3.5"
           />
           {/* Bottle Cap Accent */}
-          <rect x="246" y="260" width="8" height="6" rx="1.5" fill="url(#goldGradient)" />
+          <rect x="246" y="260" width="8" height="6" rx="1.5" fill={`url(#${goldGradId})`} />
 
           {/* The Golden Vapour Plume (Stylized Flame) rising and looping gracefully upwards inside the Z */}
           <path
@@ -107,7 +111,7 @@ export default function Logo({ className = "", size = "md", light = false }: Log
                C 255 158, 250 168, 244 180
                C 235 198, 236 215, 248 232
                C 255 242, 252 250, 250 258 Z"
-            fill="url(#goldGradient)"
+            fill={`url(#${goldGradId})`}
           />
           
           <path
@@ -118,7 +122,7 @@ export default function Logo({ className = "", size = "md", light = false }: Log
                C 261 174, 254 178, 252 184
                C 249 198, 265 208, 262 222
                C 260 232, 252 238, 250 254 Z"
-            fill="url(#goldGradient)"
+            fill={`url(#${goldGradId})`}
             opacity="0.8"
           />
         </g>

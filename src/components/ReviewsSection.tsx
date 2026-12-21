@@ -51,6 +51,10 @@ export default function ReviewsSection({
         alert("Please upload image assets only!");
         return;
       }
+      if (file.size > 5 * 1024 * 1024) {
+        alert("Image exceeds 5MB limit. Please choose a smaller photo.");
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (e) => {
         if (e.target?.result && typeof e.target.result === "string") {
@@ -154,7 +158,7 @@ export default function ReviewsSection({
             <div className="flex-1 w-full space-y-1.5 text-[11px]">
               {[5, 4, 3, 2, 1].map((stars) => {
                 const count = starCounts[stars - 1] || 0;
-                const percentage = totalReviews ? (count / totalReviews) * 100 : stars === 5 ? 100 : 0;
+                const percentage = totalReviews ? (count / totalReviews) * 100 : 0;
                 return (
                   <div key={stars} className="flex items-center gap-2">
                     <span className="w-3 text-stone-400 text-right">{stars}</span>

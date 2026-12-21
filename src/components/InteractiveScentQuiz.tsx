@@ -567,7 +567,7 @@ export default function InteractiveScentQuiz({
                               id="quiz-buy-recommended-btn"
                             >
                               <ShoppingBag className="h-3.5 w-3.5" />
-                              <span>Add Recommended Size to Cart (${recommendedPerfume.sizes[0].price})</span>
+                              <span>Add Recommended Size to Cart (৳{recommendedPerfume.sizes[0].price})</span>
                             </button>
 
                             <button

@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
-  ShoppingBag, Heart, User as UserIcon, Search, HelpCircle, Phone, Sparkles, 
-  ChevronRight, X, Plus, Minus, Check, ArrowRight, ShieldCheck, Truck, Percent, 
+  ShoppingBag, Heart, User as UserIcon, Search, Phone, Sparkles, 
+  ChevronRight, X, Plus, Minus, Check, ArrowRight, ShieldCheck, Truck, 
   MapPin, Menu, Clock, MessageSquare, Facebook, Send, ArrowUp, Star, Gift, Moon, Sun, 
-  Volume2, VolumeX, ShieldAlert, Award, Share2, Link
+  ShieldAlert, Award, Link
 } from "lucide-react";
 
 import { Perfume, CartItem, User, Order, Review } from "./types";
@@ -30,8 +30,43 @@ export default function App() {
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   // Cart and checkout states
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [toast, setToast] = useState<{ productId: string; name: string } | null>(null);
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const saved = localStorage.getItem("zain_perfume_cart_v1");
+      return saved ? (JSON.parse(saved) as CartItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [toast, setToast] = useState<{ productId?: string; name: string; message?: string } | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const triggerToast = (payload: { productId?: string; name: string; message?: string }) => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast(payload);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 3500);
+  };
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("zain_perfume_cart_v1", JSON.stringify(cart));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [cart]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
   const [couponCode, setCouponCode] = useState("");
   const [couponApplied, setCouponApplied] = useState<{ code: string; discountPercent: number } | null>(null);
   const [shippingRegion, setShippingRegion] = useState("dhaka");
@@ -52,9 +87,6 @@ export default function App() {
   const [isHighContrast, setIsHighContrast] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
-
-  // Audio ambient music toggle
-  const [isPlayingMusic, setIsPlayingMusic] = useState(false);
 
   // Contact form state
   const [contactForm, setContactForm] = useState({ name: "", email: "", msg: "" });
@@ -133,6 +165,15 @@ export default function App() {
       if (data.status === "success") {
         setCurrentUser(data.user);
         setShowAuthModal(false);
+        try {
+          const ordersRes = await fetch(`/api/orders/user/${encodeURIComponent(data.user.username)}`);
+          const ordersData = await ordersRes.json();
+          if (ordersData.status === "success" && Array.isArray(ordersData.data)) {
+            setOrders(ordersData.data);
+          }
+        } catch (err) {
+          console.error("Failed loading user orders", err);
+        }
         return true;
       }
     } catch (e) {
@@ -162,6 +203,7 @@ export default function App() {
   // Handle Logouts
   const handleLogout = () => {
     setCurrentUser(null);
+    setOrders([]);
     setCart([]);
     setActiveTab("home");
   };
@@ -192,8 +234,7 @@ export default function App() {
       setCart((prev) => [...prev, newItem]);
     }
     if (showToast) {
-      setToast({ productId: perfume.id, name: perfume.name });
-      setTimeout(() => setToast(null), 3500);
+      triggerToast({ productId: perfume.id, name: perfume.name });
     } else {
       setShowCart(true);
     }
@@ -261,15 +302,19 @@ export default function App() {
 
   // Submit Order Checkout
   const handlePlaceOrder = async () => {
-    const customerInfo = currentUser || {
-      username: "Guest",
-      fullName: (document.getElementById("checkout-name") as HTMLInputElement)?.value || "Guest Connoisseur",
-      phone: (document.getElementById("checkout-phone") as HTMLInputElement)?.value || "+8801329563245",
-      address: (document.getElementById("checkout-address") as HTMLInputElement)?.value || "House-9, Road-2, Sector-2, Block-D. Aftabnagar",
+    const nameInput = (document.getElementById("checkout-name") as HTMLInputElement)?.value.trim();
+    const phoneInput = (document.getElementById("checkout-phone") as HTMLInputElement)?.value.trim();
+    const addressInput = (document.getElementById("checkout-address") as HTMLTextAreaElement)?.value.trim();
+
+    const customerInfo = {
+      username: currentUser?.username || "Guest",
+      fullName: nameInput || currentUser?.fullName || "",
+      phone: phoneInput || currentUser?.phone || "",
+      address: addressInput || currentUser?.address || "",
     };
 
     if (!customerInfo.fullName || !customerInfo.phone || !customerInfo.address) {
-      alert("Please enter your complete luxurious delivery details.");
+      alert("Please enter your complete delivery details (name, phone, and address).");
       return;
     }
 
@@ -371,12 +416,6 @@ export default function App() {
 
   const handleFacebookPage = () => {
     window.open("https://www.facebook.com/share/1CqbWxoZba/", "_blank");
-  };
-
-  // Simple ambient tone generator using Web Audio API to prevent heavy MP3 loading crashes!
-  const toggleAmbientMusic = () => {
-    setIsPlayingMusic(!isPlayingMusic);
-    // Simulating rich soft notes using local audio synthesis or informing user
   };
 
   // Filtering catalogue list
@@ -605,7 +644,10 @@ export default function App() {
             {/* HERO BANNER SECTION (Reflecting original visual exactly) */}
             <section className="relative min-h-[500px] lg:min-h-[600px] bg-[#241C18] flex items-center overflow-hidden border-b border-amber-400/15" id="luxury-hero-banner">
               {/* Background Luxury Dark Canvas and lighting elements */}
-              <div className="absolute inset-0 bg-radial-at-c from-[#4A2A28]/60 via-[#241C18] to-[#1D1613]" />
+              <div
+                className="absolute inset-0"
+                style={{ background: "radial-gradient(circle at center, rgba(74, 42, 40, 0.6) 0%, #241C18 55%, #1D1613 100%)" }}
+              />
               
               {/* Abstract decorative golden line circles */}
               <div className="absolute -left-20 -top-20 h-[500px] w-[500px] rounded-full border border-amber-400/5 pointer-events-none" />
@@ -852,13 +894,16 @@ export default function App() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[
-                { name: "Oud Collection", tag: "Oud", desc: "Royal Cambodian and Dehn El Oud oils aged in high-profile dark barrels. Deeply majestic.", itemsCount: "2 Masterpieces" },
-                { name: "Arabic Collection", tag: "Arabic", desc: "Traditional heritage blends of warm Persian saffron, amber, Frankincense and honey.", itemsCount: "2 Masterpieces" },
-                { name: "Floral Collection", tag: "Floral", desc: "Luminous Turkish and Taif roses combined with seductive Italian white jasmine blossoms.", itemsCount: "2 Masterpieces" },
-                { name: "Woody Collection", tag: "Woody", desc: "Creamy Mysore sandalwood, Cedarwood, and dry papyrus formulations for clean boardrooms.", itemsCount: "1 Masterpiece" },
-                { name: "Fresh Collection", tag: "Fresh", desc: "Crisp Calabrian grapefruit, marine sea salts, ocean kelp and precious ambergris accords.", itemsCount: "1 Masterpiece" },
-                { name: "Premium Collection", tag: "Premium", desc: "Velvety aldehydes, black musk orchid, and Madagascar vanilla. Powdery elite statement.", itemsCount: "1 Masterpiece" },
-              ].map((col, idx) => (
+                { name: "Oud Collection", tag: "Oud", desc: "Royal Cambodian and Dehn El Oud oils aged in high-profile dark barrels. Deeply majestic." },
+                { name: "Arabic Collection", tag: "Arabic", desc: "Traditional heritage blends of warm Persian saffron, amber, Frankincense and honey." },
+                { name: "Floral Collection", tag: "Floral", desc: "Luminous Turkish and Taif roses combined with seductive Italian white jasmine blossoms." },
+                { name: "Woody Collection", tag: "Woody", desc: "Creamy Mysore sandalwood, Cedarwood, and dry papyrus formulations for clean boardrooms." },
+                { name: "Fresh Collection", tag: "Fresh", desc: "Crisp Calabrian grapefruit, marine sea salts, ocean kelp and precious ambergris accords." },
+                { name: "Premium Collection", tag: "Premium", desc: "Velvety aldehydes, black musk orchid, and Madagascar vanilla. Powdery elite statement." },
+              ].map((col, idx) => {
+                const count = catalog.filter((p) => p.collection.toLowerCase().includes(col.tag.toLowerCase())).length;
+                const itemsCount = `${count} ${count === 1 ? "Masterpiece" : "Masterpieces"}`;
+                return (
                 <div
                   key={idx}
                   onClick={() => {
@@ -869,7 +914,7 @@ export default function App() {
                 >
                   <div>
                     <div className="flex justify-between items-start">
-                      <span className="text-[10px] font-mono text-[#B76E79] uppercase tracking-widest">{col.itemsCount}</span>
+                      <span className="text-[10px] font-mono text-[#B76E79] uppercase tracking-widest">{itemsCount}</span>
                       <Sparkles className="h-3.5 w-3.5 text-stone-700 group-hover:text-amber-400 transition-colors" />
                     </div>
                     <h4 className="font-serif text-lg text-amber-400 mt-3 group-hover:text-amber-100 transition-colors">{col.name}</h4>
@@ -881,7 +926,8 @@ export default function App() {
                     <ChevronRight className="h-3 w-3" />
                   </button>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -1045,7 +1091,7 @@ export default function App() {
                 </div>
 
                 {/* Gender Filter */}
-                <div className="md:col-span-2.5 space-y-1">
+                <div className="md:col-span-2 space-y-1">
                   <label className="text-[10px] font-mono uppercase text-stone-600 tracking-wider">Gender Vibe</label>
                   <select
                     value={selectedGender}
@@ -1061,7 +1107,7 @@ export default function App() {
                 </div>
 
                 {/* Lasting filter */}
-                <div className="md:col-span-2.5 space-y-1">
+                <div className="md:col-span-3 space-y-1">
                   <label className="text-[10px] font-mono uppercase text-stone-600 tracking-wider">Guaranteed Lasting</label>
                   <select
                     value={selectedLasting}
@@ -1155,7 +1201,7 @@ export default function App() {
                           <h4 className="font-serif text-sm text-amber-100 font-medium mt-1">{perfume.name}</h4>
                         </div>
                         <div className="flex justify-between items-center mt-4 border-t border-stone-900 pt-2 text-[10px]">
-                          <span className="text-amber-400 font-bold">৳${perfume.sizes[0].price}+</span>
+                          <span className="text-amber-400 font-bold">৳{perfume.sizes[0].price}+</span>
                           <span className="text-stone-500">View Detail →</span>
                         </div>
                       </div>
@@ -1196,7 +1242,7 @@ export default function App() {
                   {[
                     { label: "100% Originality", desc: "No water or chemical synthetic dilutions. We use pure oil attars and highly-concentrated sprays." },
                     { label: "Longevity Assured", desc: "Our formulations are structured on robust base notes like Mysore sandalwood and leather, ensuring 12-24 hours guaranteed." },
-                    { label: "Hand-crafted in Dhaka", desc: "Our signature boutique at Gulshan-2, Dhaka hand-pours, corks, and packs each private reserve." }
+                    { label: "Hand-crafted in Dhaka", desc: "Our signature boutique at Aftabnagar, Dhaka hand-pours, corks, and packs each private reserve." }
                   ].map((p, idx) => (
                     <div key={idx} className="space-y-1">
                       <span className="text-xs font-serif text-amber-400 font-semibold block">{p.label}</span>
@@ -1528,7 +1574,10 @@ export default function App() {
                 {/* Left side: Images & Sizes table */}
                 <div className="md:col-span-5 space-y-6">
                   <div className="bg-stone-900/40 p-6 rounded-xl border border-stone-900/80 flex flex-col items-center justify-center relative overflow-hidden min-h-[250px]">
-                    <div className="absolute inset-0 bg-radial-at-c from-amber-500/5 to-transparent blur-2xl" />
+                    <div
+                      className="absolute inset-0 blur-2xl"
+                      style={{ background: "radial-gradient(circle at center, rgba(183, 110, 121, 0.08) 0%, transparent 70%)" }}
+                    />
                     {/* Bottle render visual */}
                     <div className="relative w-full flex items-center justify-center py-2">
                       <PerfumeBottle perfumeId={selectedPerfume.id} name={selectedPerfume.name} collection={selectedPerfume.collection} />
@@ -1564,7 +1613,7 @@ export default function App() {
                       { icon: Facebook, label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://zain-perfume-boutique.web.app`)}` },
                       { icon: Send, label: "WhatsApp", href: `https://wa.me/?text=${encodeURIComponent(`${selectedPerfume.name} — ${selectedPerfume.vibe} | Zain Perfume https://zain-perfume-boutique.web.app`)}` },
                       { icon: MessageSquare, label: "Twitter/X", href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(`${selectedPerfume.name}: ${selectedPerfume.vibe} — Zain Perfume Boutique`)}&url=${encodeURIComponent(`https://zain-perfume-boutique.web.app`)}` },
-                      { icon: Link, label: "Copy Link", href: "#", onClick: (e: React.MouseEvent) => { e.preventDefault(); navigator.clipboard.writeText(`https://zain-perfume-boutique.web.app`); alert("Boutique link copied to clipboard."); } },
+                      { icon: Link, label: "Copy Link", href: "#", onClick: (e: React.MouseEvent) => { e.preventDefault(); navigator.clipboard?.writeText("https://zain-perfume-boutique.web.app").then(() => triggerToast({ name: "Boutique link", message: "Boutique link copied to clipboard." })).catch(() => alert("Boutique link: https://zain-perfume-boutique.web.app")); } },
                     ].map((btn) => (
                       <a
                         key={btn.label}
@@ -1599,7 +1648,7 @@ export default function App() {
                             <span className="text-[10px] text-stone-500 font-mono">Projection: {selectedPerfume.projection}</span>
                           </div>
                           <div className="flex items-center space-x-3">
-                            <span className="font-serif text-base text-amber-400 font-bold">৳${sizeOption.price}</span>
+                            <span className="font-serif text-base text-amber-400 font-bold">৳{sizeOption.price}</span>
                             <button
                               onClick={() => {
                                 handleAddToCart(selectedPerfume, sizeOption.size);
@@ -1657,16 +1706,23 @@ export default function App() {
                     <div className="flex justify-between items-center text-xs">
                       <div className="flex items-center space-x-2">
                         <span className="font-serif text-stone-300 font-medium">Bespoke Glass Applicator Attar Wand</span>
-                        <span className="text-[10px] text-stone-500 font-mono">+$8.00</span>
+                        <span className="text-[10px] text-stone-500 font-mono">+৳8.00</span>
                       </div>
                       <button
                         onClick={() => {
-                          // Mock adding luxury applicator
-                          alert("Premium custom glass wand applicator added to your cart items ledger!");
-                          setCart(prev => [
-                            ...prev, 
-                            { id: "glass-applicator", name: "Glass Wand Applicator", collection: "Accessories", selectedSize: "Standard", price: 8, quantity: 1, isSubscription: false, subscriptionInterval: 1, imageType: "acc" }
-                          ]);
+                          setCart((prev) => {
+                            const existingIdx = prev.findIndex((item) => item.id === "glass-applicator");
+                            if (existingIdx > -1) {
+                              const updated = [...prev];
+                              updated[existingIdx] = { ...updated[existingIdx], quantity: updated[existingIdx].quantity + 1 };
+                              return updated;
+                            }
+                            return [
+                              ...prev,
+                              { id: "glass-applicator", name: "Glass Wand Applicator", collection: "Accessories", selectedSize: "Standard", price: 8, quantity: 1, isSubscription: false, subscriptionInterval: 1, imageType: "acc" },
+                            ];
+                          });
+                          triggerToast({ name: "Glass Wand Applicator" });
                         }}
                         className="text-[10px] text-[#B76E79] hover:underline uppercase font-bold"
                       >
@@ -1853,7 +1909,7 @@ export default function App() {
                               {/* Price */}
                               <div className="text-right">
                                 <span className="text-[9px] text-stone-500 block font-mono">Ledger Subtotal</span>
-                                <span className="font-serif text-sm text-amber-400 font-bold">৳${(finalPrice * item.quantity).toFixed(2)}</span>
+                                <span className="font-serif text-sm text-amber-400 font-bold">৳{(finalPrice * item.quantity).toFixed(2)}</span>
                               </div>
                             </div>
                           </div>
@@ -1911,9 +1967,9 @@ export default function App() {
                           className="w-full bg-stone-900 border border-stone-800 rounded-lg p-2.5 text-stone-300 h-9"
                           id="shipping-region-select"
                         >
-                          <option value="dhaka">Dhaka City (Attar Delivery inside 24h) - $2.00</option>
-                          <option value="bangladesh">Outside Dhaka (Attar Delivery in 2-3 days) - $5.00</option>
-                          <option value="global">International Express Shipping (DHL 4-5 days) - $25.00</option>
+                          <option value="dhaka">Dhaka City (Attar Delivery inside 24h) - ৳2.00</option>
+                          <option value="bangladesh">Outside Dhaka (Attar Delivery in 2-3 days) - ৳5.00</option>
+                          <option value="global">International Express Shipping (DHL 4-5 days) - ৳25.00</option>
                         </select>
                       </div>
                     </div>
@@ -2028,21 +2084,21 @@ export default function App() {
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between text-stone-400">
                       <span>Attar Subtotal:</span>
-                      <span className="font-mono text-stone-300">৳${cartSubtotal.toFixed(2)}</span>
+                      <span className="font-mono text-stone-300">৳{cartSubtotal.toFixed(2)}</span>
                     </div>
                     {couponApplied && (
                       <div className="flex justify-between text-emerald-500">
                         <span>Coupon Discount:</span>
-                        <span className="font-mono">-৳${couponDiscount.toFixed(2)}</span>
+                        <span className="font-mono">-৳{couponDiscount.toFixed(2)}</span>
                       </div>
                     )}
                     <div className="flex justify-between text-stone-400">
                       <span>Boutique Courier Fee:</span>
-                      <span className="font-mono text-stone-300">৳${shippingCost.toFixed(2)}</span>
+                      <span className="font-mono text-stone-300">৳{shippingCost.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between text-sm font-serif font-bold text-amber-400 border-t border-stone-900 pt-2.5">
                       <span>Imperial Total:</span>
-                      <span className="font-mono text-amber-400 text-base">৳${cartTotal.toFixed(2)}</span>
+                      <span className="font-mono text-amber-400 text-base">৳{cartTotal.toFixed(2)}</span>
                     </div>
                   </div>
 
@@ -2088,7 +2144,7 @@ export default function App() {
                         className="flex-1 py-3 bg-gradient-to-r from-[#C97B76] to-[#E8B4A6] text-[#2A231B] font-bold text-xs uppercase tracking-widest rounded-full shadow-lg hover:brightness-110 transition-all text-center block"
                         id="payment-proceed-btn"
                       >
-                        Place Order (৳${cartTotal.toFixed(2)})
+                        Place Order (৳{cartTotal.toFixed(2)})
                       </button>
                     </div>
                   )}
@@ -2198,14 +2254,22 @@ export default function App() {
           >
             <Check className="h-4 w-4 text-emerald-400 flex-shrink-0" />
             <span className="text-xs text-stone-300 font-light truncate">
-              <strong className="text-amber-400 font-serif">{toast.name}</strong> added to your ledger
+              {toast.message ? (
+                toast.message
+              ) : (
+                <>
+                  <strong className="text-amber-400 font-serif">{toast.name}</strong> added to your ledger
+                </>
+              )}
             </span>
-            <button
-              onClick={() => { setToast(null); setShowCart(true); }}
-              className="text-[10px] uppercase tracking-wider font-bold text-amber-400 hover:text-white transition-colors whitespace-nowrap"
-            >
-              View Cart
-            </button>
+            {!toast.message && (
+              <button
+                onClick={() => { setToast(null); setShowCart(true); }}
+                className="text-[10px] uppercase tracking-wider font-bold text-amber-400 hover:text-white transition-colors whitespace-nowrap"
+              >
+                View Cart
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -2278,7 +2342,7 @@ export default function App() {
                 type="email"
                 required
                 id="newsletter-email"
-                placeholder="YOUR EMAIL ADRESS..."
+                placeholder="YOUR EMAIL ADDRESS..."
                 className="bg-transparent text-xs text-stone-300 flex-1 focus:outline-none uppercase font-mono tracking-widest placeholder-stone-600"
               />
               <button type="submit" className="text-[#B76E79] hover:text-white transition-colors" aria-label="Subscribe newsletter">
@@ -2322,9 +2386,9 @@ export default function App() {
           >
             <tab.icon className="h-4.5 w-4.5" strokeWidth={1.8} />
             <span className="truncate">{tab.label}</span>
-            {tab.badge && tab.badge > 0 && (
+            {Boolean(tab.badge && tab.badge > 0) && (
               <span className="absolute -top-0.5 right-1 bg-amber-500 text-[#1D1613] text-[8px] font-bold h-4 w-4 rounded-full flex items-center justify-center">
-                {tab.badge > 9 ? "9+" : tab.badge}
+                {tab.badge! > 9 ? "9+" : tab.badge}
               </span>
             )}
           </button>

@@ -49,6 +49,7 @@
 
   --animate-spin-slow: spin 3.5s linear infinite;
   --animate-shimmer: shimmer 2.5s linear infinite;
+  --animate-bounce-slow: bounce 3s infinite;
 
   @keyframes shimmer {
     0% {

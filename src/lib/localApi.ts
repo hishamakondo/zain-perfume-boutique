@@ -230,7 +230,7 @@ const defaultDB: DB = {
     admin: {
       username: "admin",
       fullName: "Luxury Connoisseur",
-      email: "joybanglaghoraranda@gmail.com",
+      email: "concierge@zainperfume.com",
       phone: "+8801329563245",
       address: "Zain Perfume Boutique, House-9, Road-2, Sector-2, Block-D. Aftabnagar",
       loyaltyPoints: 350,
@@ -254,7 +254,7 @@ const defaultDB: DB = {
         { id: "royal-oud", name: "Royal Oud", size: "12ml", price: 120, quantity: 1, image: "royal-oud" },
       ],
       totalAmount: 120,
-      currency: "USD",
+      currency: "BDT",
       status: "Shipped",
       trackingNumber: "TRK-ZAIN-98273921",
       paymentMethod: "Online",
@@ -503,7 +503,7 @@ function handleApi(path: string, init?: RequestInit): Promise<MockResponse> {
       address,
       items,
       totalAmount,
-      currency: "USD",
+      currency: "BDT",
       status: "Pending",
       trackingNumber,
       paymentMethod: paymentMethod || "COD",
@@ -524,6 +524,14 @@ function handleApi(path: string, init?: RequestInit): Promise<MockResponse> {
     return delay(400).then(() =>
       jsonResponse({ status: "success", message: "Order placed successfully!", order: newOrder }),
     );
+  }
+
+  // GET /api/orders/user/:username
+  const userOrdersMatch = path.match(/^\/api\/orders\/user\/([^/]+)$/);
+  if (method === "GET" && userOrdersMatch) {
+    const username = decodeURIComponent(userOrdersMatch[1]).toLowerCase().trim();
+    const orders = dbStore.orders.filter((o) => o.username.toLowerCase() === username);
+    return delay(120).then(() => jsonResponse({ status: "success", data: orders }));
   }
 
   // GET /api/orders/track/:id
