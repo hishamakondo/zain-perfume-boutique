@@ -1,229 +1,151 @@
 import React, { useState } from "react";
-import { Star, Heart, Shield, Award, Clock, ShoppingBag, Eye, Percent, ArrowRight, Plus } from "lucide-react";
-import { Perfume, User } from "../types";
-import { motion } from "motion/react";
+import { Heart, ShoppingBag } from "lucide-react";
+import { CurrencyCode, Perfume } from "../types";
+import { formatPrice, getDiscountPercent, getProductKicker } from "../lib/commerce";
+import { BOTTLE_CARD_TONE, getProductImage } from "../lib/media";
 import PerfumeBottle from "./PerfumeBottle";
 
 interface ProductCardProps {
-  key?: string | number;
   perfume: Perfume;
-  currentUser: User | null;
+  currency: CurrencyCode;
+  isWishlisted: boolean;
   onAddToCart: (perfume: Perfume, size: string) => void;
-  onBuyNow: (perfume: Perfume, size: string) => void;
   onToggleWishlist: (productId: string) => void;
   onViewDetails: (perfume: Perfume) => void;
 }
 
 export default function ProductCard({
   perfume,
-  currentUser,
+  currency,
+  isWishlisted,
   onAddToCart,
-  onBuyNow,
   onToggleWishlist,
   onViewDetails,
 }: ProductCardProps) {
-  // Direct comparative selector for bottle sizes inside the card!
   const [selectedSizeIndex, setSelectedSizeIndex] = useState(0);
+  const [imgError, setImgError] = useState(false);
 
-  const activeSize = perfume.sizes[selectedSizeIndex];
-  const isWishlisted = currentUser?.wishlist.includes(perfume.id) || false;
-
-  // Custom badges based on perfume types
-  const getBadge = () => {
-    if (perfume.id === "royal-oud" || perfume.id === "amiri-oud") {
-      return { text: "Best Seller", bg: "bg-gradient-to-r from-amber-600 to-amber-900 border-amber-400/40 text-amber-400" };
-    }
-    if (perfume.id === "midnight-musk" || perfume.id === "jasmine-velvet") {
-      return { text: "Premium Edition", bg: "bg-[#241C18] border-amber-500/50 text-amber-500 shadow-[0_0_10px_rgba(232,180,166,0.25)]" };
-    }
-    if (perfume.id === "imperial-rose" || perfume.id === "ocean-fresh") {
-      return { text: "New Arrival", bg: "bg-stone-900 border-stone-700 text-stone-300" };
-    }
-    return null;
-  };
-
-  const badge = getBadge();
-
-  // Discount representing luxury seasonal offers
-  const hasDiscount = perfume.id === "amiri-oud" || perfume.id === "royal-oud";
-  const originalPrice = hasDiscount ? Math.round(activeSize.price * 1.2) : activeSize.price;
+  const activeSize = perfume.sizes[selectedSizeIndex] ?? perfume.sizes[0];
+  const imgUrl = getProductImage(perfume.id);
+  const tone = BOTTLE_CARD_TONE[perfume.id] ?? BOTTLE_CARD_TONE.default;
+  const discountPct = getDiscountPercent(perfume.id);
+  const originalPrice = discountPct > 0 ? Math.round(activeSize.price / (1 - discountPct / 100)) : activeSize.price;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5 }}
-      className="bg-gradient-to-b from-stone-950 to-stone-900 border border-amber-400/10 rounded-xl overflow-hidden hover:border-amber-400/30 transition-all duration-500 flex flex-col group h-full relative"
-      id={`product-card-${perfume.id}`}
+    <article
+      className="group bg-white border border-[#E4DCD0] rounded-xl overflow-hidden flex flex-col h-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(28,25,23,0.06)]"
+      data-testid={`product-card-${perfume.id}`}
     >
-      {/* Absolute Badges */}
-      <div className="absolute top-4 left-4 z-10 flex flex-col gap-1.5 items-start">
-        {badge && (
-          <span className={`text-[9px] uppercase tracking-widest font-semibold px-2.5 py-1 rounded border ${badge.bg}`}>
-            {badge.text}
-          </span>
-        )}
-        {hasDiscount && (
-          <span className="text-[9px] bg-red-950 text-red-300 border border-red-500/30 px-2 py-1 rounded uppercase tracking-widest font-semibold flex items-center gap-1">
-            <Percent className="h-2.5 w-2.5" />
-            <span>Save 20%</span>
-          </span>
-        )}
-      </div>
-
-      {/* Social Proof */}
-      {perfume.collection === "Oud Collection" && (
-        <div className="absolute bottom-3 left-4 z-10">
-          <span className="text-[7px] font-mono uppercase tracking-wider text-emerald-400 bg-emerald-950/60 border border-emerald-400/20 px-2 py-0.5 rounded-full">Trending in Dhaka</span>
-        </div>
-      )}
-
-      {/* Wishlist Button */}
-      <button
-        onClick={() => onToggleWishlist(perfume.id)}
-        className="absolute top-12 right-4 z-10 h-8 w-8 rounded-full bg-[#241C18]/55 border border-stone-800 flex items-center justify-center text-stone-400 hover:text-red-500 hover:border-red-500/30 transition-all duration-300"
-        aria-label="Add to Wishlist"
-        id={`wishlist-btn-${perfume.id}`}
-      >
-        <Heart className={`h-4 w-4 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
-      </button>
-
-      {/* Quick-Add Button */}
-      <button
-        onClick={(e) => { e.stopPropagation(); onAddToCart(perfume, perfume.sizes[0].size); }}
-        className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-all duration-300 bg-[#B76E79] hover:bg-[#a05a64] text-white rounded-full h-8 w-8 flex items-center justify-center shadow-lg"
-        title={`Quick add ${perfume.sizes[0].size} to cart`}
-        aria-label={`Quick add ${perfume.name}`}
-      >
-        <Plus className="h-4 w-4" />
-      </button>
-
-      {/* Image & Visual Render Box */}
-      <div className="p-6 pb-2 bg-stone-950 flex flex-col items-center justify-center relative overflow-hidden min-h-[220px]">
-        {/* Soft Golden radial glow behind */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-32 w-32 rounded-full bg-amber-500/5 blur-3xl group-hover:bg-amber-500/10 transition-all duration-500" />
-
-        {/* Beautiful high-fidelity perfume bottle representation */}
-        <div className="relative w-full flex items-center justify-center transform group-hover:scale-105 transition-transform duration-500 py-2">
-          <PerfumeBottle perfumeId={perfume.id} name={perfume.name} collection={perfume.collection} />
-        </div>
-
-        {/* Dynamic Glassmorphic Size Overlay inside image area */}
-        <div className="absolute bottom-2 left-3 right-3 flex justify-between items-center bg-[#241C18]/45 backdrop-blur-sm border border-stone-900 px-3 py-1.5 rounded-lg">
-          <span className="text-[10px] font-mono text-stone-400 uppercase">Selected Fluid:</span>
-          <span className="text-[10px] font-bold text-amber-400">{activeSize.size} - {activeSize.type}</span>
-        </div>
-      </div>
-
-      {/* Product Information */}
-      <div className="p-5 pt-4 flex-1 flex flex-col justify-between space-y-4">
-        <div>
-          {/* Collection & Rating Row */}
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-stone-500">
-            <span>{perfume.collection}</span>
-            <div className="flex items-center gap-0.5 text-amber-400">
-              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-              <span className="font-semibold text-stone-300">4.9</span>
-            </div>
-          </div>
-
-          {/* Name */}
-          <h3 className="font-serif text-lg text-amber-100 font-medium tracking-wide mt-1 group-hover:text-amber-500 transition-colors">
-            {perfume.name}
-          </h3>
-
-          <p className="text-xs text-stone-400 mt-1 line-clamp-1 italic">
-            &ldquo;{perfume.vibe}&rdquo;
-          </p>
-
-          {/* Guaranteed Lasting Duration Prominently Displayed */}
-          <div className="mt-3 bg-stone-950 border border-stone-900/60 p-2.5 rounded-lg flex items-center justify-between">
-            <div className="flex items-center space-x-2 text-xs">
-              <Clock className="h-3.5 w-3.5 text-amber-400" />
-              <span className="font-mono text-[11px] text-amber-100/90 font-medium">
-                Lasting: {perfume.lastingText}
-              </span>
-            </div>
-            {/* Prominent stars indicator */}
-            <div className="flex text-amber-500 font-semibold text-xs tracking-wide">
-              {perfume.lasting.split(" ")[0]}
-            </div>
-          </div>
-
-          {/* Bottle Size Comparison Selector */}
-          <div className="mt-4">
-            <span className="text-[10px] uppercase font-mono text-stone-500 tracking-wider block mb-1.5">
-              Compare & Select Bottle Size:
-            </span>
-            <div className="grid grid-cols-5 gap-1.5">
-              {perfume.sizes.map((s, idx) => (
-                <button
-                  key={s.size}
-                  onClick={() => setSelectedSizeIndex(idx)}
-                  className={`py-1 text-center rounded text-[10px] font-mono border transition-all duration-300 ${
-                    selectedSizeIndex === idx
-                      ? "bg-gradient-to-br from-amber-950/50 to-stone-900 border-amber-400 text-amber-400 shadow-[0_0_10px_rgba(201,123,118,0.15)] font-bold"
-                      : "bg-stone-900/30 border-stone-800/80 text-stone-400 hover:border-amber-400/40 hover:text-amber-100"
-                  }`}
-                  title={`${s.size} - ${s.type} (৳${s.price})`}
-                  id={`size-btn-${perfume.id}-${s.size}`}
-                >
-                  {s.size}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div>
-          {/* Price & Stock Row */}
-          <div className="flex items-center justify-between border-t border-stone-900 pt-3">
-            <div>
-              <span className="text-[10px] uppercase font-mono text-stone-500 block">Imperial Price</span>
-              <div className="flex items-center gap-1.5">
-                <span className="text-xl font-serif font-semibold text-amber-400">৳{activeSize.price}</span>
-                {hasDiscount && (
-                  <span className="text-xs text-stone-500 line-through">৳{originalPrice}</span>
-                )}
+      {/* Image Frame (4:3 uniform aspect ratio) */}
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2EDE5]">
+        <button
+          type="button"
+          onClick={() => onViewDetails(perfume)}
+          className="w-full h-full block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#8C4A52]"
+          aria-label={`View details for ${perfume.name}`}
+        >
+          {imgUrl && !imgError ? (
+            <img
+              src={imgUrl}
+              alt={`${perfume.name} fragrance bottle`}
+              onError={() => setImgError(true)}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+          ) : (
+            <div className={`w-full h-full bg-gradient-to-br ${tone} flex items-center justify-center p-6`}>
+              <div className="w-32 sm:w-36 transition-transform duration-500 group-hover:scale-105">
+                <PerfumeBottle perfumeId={perfume.id} name={perfume.name} collection={perfume.collection} />
               </div>
             </div>
-            <div className="text-right">
-              <span className="text-[10px] uppercase font-mono text-stone-500 block">Stock Status</span>
-              <span className="text-xs text-green-500 font-medium">✓ In Boutique</span>
-            </div>
-          </div>
+          )}
+        </button>
 
-          {/* Cart & Purchase buttons */}
-          <div className="grid grid-cols-2 gap-2 mt-4">
-            <button
-              onClick={() => onAddToCart(perfume, activeSize.size)}
-              className="py-2.5 rounded-full border border-amber-400/30 hover:border-amber-400 hover:bg-amber-950/20 text-amber-400 text-[10px] uppercase tracking-widest font-semibold flex items-center justify-center space-x-1 transition-all duration-300"
-              id={`add-to-cart-${perfume.id}`}
-            >
-              <ShoppingBag className="h-3 w-3" />
-              <span>Add to Cart</span>
-            </button>
-            <button
-              onClick={() => onBuyNow(perfume, activeSize.size)}
-              className="py-2.5 rounded-full bg-gradient-to-r from-[#C97B76] to-[#E8B4A6] hover:brightness-110 text-[#2A231B] text-[10px] uppercase tracking-widest font-bold flex items-center justify-center transition-all duration-300 shadow-[0_4px_12px_rgba(201,123,118,0.15)]"
-              id={`buy-now-${perfume.id}`}
-            >
-              Buy Now
-            </button>
-          </div>
+        {/* Single subtle text tag max (zero pill clusters) */}
+        {discountPct > 0 && (
+          <span className="absolute top-3 left-3 text-[11px] font-medium text-[#1C1917] bg-[#FAF7F2]/92 px-2 py-0.5 rounded-sm tracking-wide">
+            Save {discountPct}%
+          </span>
+        )}
 
-          {/* Quick specs view */}
+        {/* Wishlist toggle */}
+        <button
+          type="button"
+          onClick={() => onToggleWishlist(perfume.id)}
+          className="absolute top-3 right-3 h-9 w-9 rounded-full bg-[#FAF7F2]/90 hover:bg-white text-[#1C1917] flex items-center justify-center transition-colors shadow-sm"
+          aria-label={isWishlisted ? `Remove ${perfume.name} from wishlist` : `Save ${perfume.name} to wishlist`}
+        >
+          <Heart className={`h-4 w-4 ${isWishlisted ? "fill-[#8C4A52] text-[#8C4A52]" : ""}`} strokeWidth={1.75} />
+        </button>
+      </div>
+
+      {/* Product Metadata & Actions */}
+      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.08em] text-[#786D64] font-medium">
+            {getProductKicker(perfume)}
+          </p>
+
           <button
+            type="button"
             onClick={() => onViewDetails(perfume)}
-            className="w-full text-center mt-3 text-stone-500 hover:text-amber-400 text-[10px] uppercase tracking-wider font-mono flex items-center justify-center gap-1 transition-colors"
-            id={`view-details-${perfume.id}`}
+            className="text-left mt-1 block w-full"
           >
-            <Eye className="h-3 w-3" />
-            <span>View Notes & Specs Details</span>
+            <h3 className="font-serif text-xl font-semibold text-[#1C1917] group-hover:text-[#8C4A52] transition-colors leading-snug">
+              {perfume.name}
+            </h3>
           </button>
+
+          <p className="text-xs text-[#5C524A] mt-1 line-clamp-1">
+            {perfume.notes.top.split(",").slice(0, 2).join(" · ")}
+          </p>
+        </div>
+
+        <div className="space-y-3 pt-3 border-t border-[#F2EDE5]">
+          {/* Compact size selector */}
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Select size for ${perfume.name}`}>
+            {perfume.sizes.map((s, idx) => (
+              <button
+                key={s.size}
+                type="button"
+                onClick={() => setSelectedSizeIndex(idx)}
+                className={`px-2 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
+                  idx === selectedSizeIndex
+                    ? "bg-[#1C1917] text-[#FAF7F2]"
+                    : "bg-[#F2EDE5] text-[#5C524A] hover:bg-[#E4DCD0] hover:text-[#1C1917]"
+                }`}
+                aria-pressed={idx === selectedSizeIndex}
+              >
+                {s.size.replace(" Spray", "")}
+              </button>
+            ))}
+          </div>
+
+          {/* Price + Add to Bag baseline row */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="text-base font-semibold text-[#1C1917] tabular-nums">
+                {formatPrice(activeSize.price, currency)}
+              </span>
+              {discountPct > 0 && (
+                <span className="text-xs text-[#786D64] line-through tabular-nums">
+                  {formatPrice(originalPrice, currency)}
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onAddToCart(perfume, activeSize.size)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#8C4A52] hover:bg-[#733940] text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
+              aria-label={`Add ${perfume.name} ${activeSize.size} to bag`}
+            >
+              <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.8} />
+              <span>Add</span>
+            </button>
+          </div>
         </div>
       </div>
-    </motion.div>
+    </article>
   );
 }
